@@ -433,11 +433,17 @@ namespace Xamarin.Mac.Tests {
 				Assert.That ((int) detected.Count, Is.EqualTo (0), "SomewhatStronglyTyped DetectMetadata #1 count");
 				Assert.That (error, Is.Null, "SomewhatStronglyTyped DetectMetadata #1 error");
 
-				// The pasteboard subsystem may need time to analyze content metadata,
-				// so rewrite the contents and retry detection if it returns empty results.
+				// The pasteboard subsystem may need time to accept or analyze content,
+				// so rewrite the contents and retry if either operation does not complete.
+				var setFileUrl = false;
 				for (int attempt = 0; attempt < 5; attempt++) {
 					pasteboard.ClearContents ();
-					Assert.That (pasteboard.SetStringForType (temporaryHtmlFileUrl.AbsoluteString, NSPasteboardType.FileUrl.GetConstant ()), Is.True, $"SomewhatStronglyTyped DetectMetadata #2 set (attempt {attempt + 1})");
+					if (!pasteboard.SetStringForType (temporaryHtmlFileUrl.AbsoluteString, NSPasteboardType.FileUrl.GetConstant ())) {
+						TestContext.Out.WriteLine ($"SomewhatStronglyTyped DetectMetadata #2 failed to set FileUrl on attempt {attempt + 1} (change count: {pasteboard.ChangeCount}).");
+						Thread.Sleep (500);
+						continue;
+					}
+					setFileUrl = true;
 					evt.Reset ();
 					detected = null;
 					error = null;
@@ -450,6 +456,7 @@ namespace Xamarin.Mac.Tests {
 					TestContext.Out.WriteLine ($"SomewhatStronglyTyped DetectMetadata #2 returned no metadata on attempt {attempt + 1} (change count: {pasteboard.ChangeCount}, error: {error}).");
 					Thread.Sleep (500);
 				}
+				Assert.That (setFileUrl, Is.True, "SomewhatStronglyTyped DetectMetadata #2 set");
 				Assert.That ((int) detected.Count, Is.EqualTo (1), "SomewhatStronglyTyped DetectMetadata #2 count");
 				Assert.That (detected.Keys.First ().ToString (), Does.Contain (NSPasteboardMetadataType.ContentType.GetConstant ().ToString ()), "SomewhatStronglyTyped DetectMetadata #2 contenttype");
 				Assert.That (detected.Values.First ().ToString (), Does.Contain ("public.html"), "SomewhatStronglyTyped DetectMetadata #2 value");
