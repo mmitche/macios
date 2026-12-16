@@ -161,6 +161,9 @@ namespace LinkAnyTest {
 				} else {
 					Assert.That (waited, Is.True, "async/await worked");
 				}
+			} catch (HttpRequestException hre) {
+				TestRuntime.IgnoreInCI ($"This test failed due to a network error: {hre.Message}");
+				throw;
 			} finally {
 				SynchronizationContext.SetSynchronizationContext (current_sc);
 			}
